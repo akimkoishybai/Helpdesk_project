@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Журнал{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Журнал</h1><p class="muted">Жүйенің соңғы оқиғалары: кіру, өтінім, рөл және құпиясөз өзгерістері</p></div></header>
+<form class="card filters" method="get">
+  <select name="level">
+    <option value="">Барлық деңгей</option>
+    {% for lv in levels %}<option value="{{ lv }}" {{ 'selected' if level == lv }}>{{ lv }}</option>{% endfor %}
+  </select>
+  <input name="q" value="{{ q }}" maxlength="100" placeholder="Мәтін бойынша іздеу">
+  <button class="btn btn-sm" type="submit">Қолдану</button>
+</form>
+<section class="card">
+  {% if not file_exists %}
+    <p class="muted">Журнал файлы әлі жасалмаған.</p>
+  {% elif not entries %}
+    <p class="muted">Сәйкес жазба табылмады.</p>
+  {% else %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Уақыты</th><th>Деңгей</th><th>Хабарлама</th></tr></thead>
+    <tbody>{% for e in entries %}
+      <tr>
+        <td class="muted">{{ e.time }}</td>
+        <td><span class="tag">{{ e.level }}</span></td>
+        <td>{{ e.message }}</td>
+      </tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <p class="muted">Соңғы {{ entries|length }} жазба көрсетілген.</p>
+  {% endif %}
+</section>
+{% endblock %}

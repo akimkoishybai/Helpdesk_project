@@ -1,0 +1,128 @@
+name: helpdesk
+
+services:
+  app:
+    build: ./app
+    container_name: helpdesk-app
+    restart: unless-stopped
+    environment:
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      DB_PATH: /data/helpdesk.db
+      UPLOAD_DIR: /data/uploads
+      TZ_OFFSET_HOURS: ${TZ_OFFSET_HOURS:-5}
+      COOKIE_SECURE: ${COOKIE_SECURE:-0}
+      SEED_DEMO: ${SEED_DEMO:-1}
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      SMTP_FROM: ${SMTP_FROM:-helpdesk@localhost}
+    volumes:
+      - helpdesk-data:/data
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  worker:
+    build: ./worker
+    container_name: helpdesk-worker
+    restart: unless-stopped
+    environment:
+      DB_PATH: /data/helpdesk.db
+      WORKER_INTERVAL: ${WORKER_INTERVAL:-20}
+      AUTO_CLOSE_DAYS: ${AUTO_CLOSE_DAYS:-3}
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      SMTP_FROM: ${SMTP_FROM:-helpdesk@localhost}
+    volumes:
+      - helpdesk-data:/data
+    depends_on:
+      app:
+        condition: service_healthy
+
+  nginx:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+    container_name: helpdesk-nginx
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/nginx-health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: helpdesk-mailpit
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_PORT:-8025}:8025"
+    expose:
+      - "1025"
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: helpdesk-prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=30d
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    expose:
+      - "9090"
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    depends_on:
+      app:
+        condition: service_healthy
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: helpdesk-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    depends_on:
+      - prometheus
+
+  backup:
+    build: ./backup
+    container_name: helpdesk-backup
+    restart: unless-stopped
+    environment:
+      DB_PATH: /data/helpdesk.db
+      UPLOAD_DIR: /data/uploads
+      BACKUP_DIR: /backups
+      BACKUP_INTERVAL: ${BACKUP_INTERVAL:-3600}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+    volumes:
+      - helpdesk-data:/data
+      - helpdesk-backups:/backups
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  helpdesk-data:
+  helpdesk-backups:
+  prometheus-data:
+  grafana-data:

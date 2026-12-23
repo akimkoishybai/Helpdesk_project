@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block title %}{{ tr('profile.title') }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>{{ tr('profile.title') }}</h1>
+</div>
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2>{{ tr('profile.avatar') }}</h2></div>
+    <div class="card-body avatar-block">
+      {% if user.avatar %}<img class="avatar avatar-xl avatar-img" src="{{ url_for('avatar', user_id=user.id) }}?v={{ user.avatar }}" alt="">{% else %}<div class="avatar avatar-xl">{{ user.full_name[:1] }}</div>{% endif %}
+      <div class="avatar-actions">
+        <form method="post" action="{{ url_for('profile') }}" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="avatar">
+          <input class="form-control" type="file" name="avatar" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" required>
+          <p class="muted hint">{{ tr('profile.avatar_hint') }}</p>
+          <button class="btn btn-primary" type="submit">{{ tr('profile.upload') }}</button>
+        </form>
+        {% if user.avatar %}
+        <form method="post" action="{{ url_for('profile') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="avatar_remove">
+          <button class="btn btn-ghost" type="submit">{{ tr('profile.remove_avatar') }}</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2>{{ tr('profile.personal') }}</h2></div>
+    <div class="card-body">
+      <form method="post" action="{{ url_for('profile') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="info">
+        <div class="form-group">
+          <label>Логин</label>
+          <input class="form-control" type="text" value="{{ user.username }}" disabled>
+        </div>
+        <div class="form-group">
+          <label for="full_name">{{ tr('profile.full_name') }} <span class="req">*</span></label>
+          <input class="form-control" type="text" id="full_name" name="full_name"
+                 value="{{ user.full_name }}" maxlength="80" required>
+        </div>
+        <div class="form-group">
+          <label for="department">{{ tr('profile.department') }}</label>
+          <input class="form-control" type="text" id="department" name="department"
+                 value="{{ user.department }}" maxlength="80">
+        </div>
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input class="form-control" type="email" id="email" name="email"
+                 value="{{ user.email }}" maxlength="120">
+        </div>
+        <div class="form-group">
+          <label for="phone">{{ tr('profile.phone') }}</label>
+          <input class="form-control" type="tel" id="phone" name="phone"
+                 value="{{ user.phone or '' }}" maxlength="20" placeholder="+7 777 123 45 67">
+        </div>
+        <div class="form-group form-check">
+          <label>
+            <input type="checkbox" name="notify" {% if user.notify %}checked{% endif %}>
+            Email хабарландыруларды алу
+          </label>
+        </div>
+        <div class="form-group">
+          <label>Рөл</label>
+          <input class="form-control" type="text" value="{{ ROLE[user.role] }}" disabled>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">{{ tr('profile.save') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2>{{ tr('profile.change_pw') }}</h2></div>
+    <div class="card-body">
+      <form method="post" action="{{ url_for('profile') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="password">
+        <div class="form-group">
+          <label for="current">{{ tr('profile.current_pw') }} <span class="req">*</span></label>
+          <span class="pw-wrap"><input class="form-control" type="password" id="current" name="current" required autocomplete="current-password"><button type="button" class="pw-eye" data-pw-toggle aria-label="{{ tr('auth.show_pw') }}" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><line class="ic-slash" x1="3" y1="3" x2="21" y2="21"/></svg></button></span>
+        </div>
+        <div class="form-group">
+          <label for="new">{{ tr('profile.new_pw') }} <span class="req">*</span></label>
+          <span class="pw-wrap"><input class="form-control" type="password" id="new" name="new"
+                 minlength="6" required autocomplete="new-password"><button type="button" class="pw-eye" data-pw-toggle aria-label="{{ tr('auth.show_pw') }}" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><line class="ic-slash" x1="3" y1="3" x2="21" y2="21"/></svg></button></span>
+        </div>
+        <div class="form-group">
+          <label for="confirm">{{ tr('reset.confirm') }} <span class="req">*</span></label>
+          <span class="pw-wrap"><input class="form-control" type="password" id="confirm" name="confirm"
+                 minlength="6" required autocomplete="new-password"><button type="button" class="pw-eye" data-pw-toggle aria-label="{{ tr('auth.show_pw') }}" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><line class="ic-slash" x1="3" y1="3" x2="21" y2="21"/></svg></button></span>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">{{ tr('profile.change') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

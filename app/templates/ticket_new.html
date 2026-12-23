@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Жаңа өтінім{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Жаңа өтінім</h1><p class="muted">Ақау немесе сұрауды сипаттаңыз</p></div></header>
+<form method="post" class="card form form-wide">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Тақырып<input name="title" value="{{ form.title }}" minlength="5" maxlength="120" required></label>
+  <div class="grid-2">
+    <label>Санат<select name="category">{% for k, v in CATEGORY.items() %}<option value="{{ k }}" {{ 'selected' if form.category == k }}>{{ v }}</option>{% endfor %}</select></label>
+    <label>Басымдылық<select name="priority" id="priority">{% for k, v in PRIORITY.items() %}<option value="{{ k }}" data-sla="{{ sla[k] }}" {{ 'selected' if form.priority == k }}>{{ v }} · SLA {{ sla[k] }} сағ</option>{% endfor %}</select></label>
+  </div>
+  <label>Орналасқан жері (кабинет, қабат)<input name="location" value="{{ form.location }}" maxlength="100"></label>
+  <label>Сипаттама<textarea name="description" rows="7" minlength="10" maxlength="4000" required data-counter="desc-count">{{ form.description }}</textarea><small class="muted"><span id="desc-count">0</span> / 4000</small></label>
+  <div class="form-actions"><button class="btn" type="submit">Жіберу</button><a class="btn btn-ghost" href="{{ url_for('tickets') }}">Болдырмау</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% macro status_badge(value) %}<span class="badge st-{{ value }}">{{ STATUS[value] }}</span>{% endmacro %}
+{% macro priority_badge(value) %}<span class="badge pr-{{ value }}">{{ PRIORITY[value] }}</span>{% endmacro %}
+{% macro category_tag(value) %}<span class="tag">{{ CATEGORY[value] }}</span>{% endmacro %}
+{% macro ticket_table(rows, show_author) %}
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>№</th><th>Тақырып</th><th>Санат</th><th>Басымдылық</th><th>Статус</th>
+        {% if show_author %}<th>Автор</th><th>Орындаушы</th>{% endif %}
+        <th>Мерзімі</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr class="clickable" data-href="{{ url_for('ticket_detail', ticket_id=r.id) }}">
+        <td class="muted">#{{ r.id }}</td>
+        <td><a class="row-title" href="{{ url_for('ticket_detail', ticket_id=r.id) }}">{{ r.title }}</a></td>
+        <td>{{ category_tag(r.category) }}</td>
+        <td>{{ priority_badge(r.priority) }}</td>
+        <td>{{ status_badge(r.status) }}</td>
+        {% if show_author %}<td>{{ r.author }}</td><td>{{ r.assignee or '—' }}</td>{% endif %}
+        <td class="{{ 'overdue' if r.is_overdue else 'muted' }}">{{ r.due_at|dt }}{% if r.status in ('new', 'in_progress') %}<small class="sla-left{{ ' late' if r.is_overdue }}">{{ r.due_at|sla_left }}</small>{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="empty">Өтінімдер табылмады</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}

@@ -1,0 +1,5 @@
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+  <div class="flash flash-{{ category }}" role="alert"><span>{{ message }}</span><button type="button" class="flash-close" aria-label="Жабу">×</button></div>
+  {% endfor %}
+{% endwith %}

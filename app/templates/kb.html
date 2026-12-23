@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import category_tag, priority_badge with context %}
+{% block title %}Шешімдер базасы{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Шешілген сұраулар базасы</h1><p class="muted">Ұқсас мәселелердің дайын шешімдері · {{ rows|length }}</p></div></header>
+<form class="card filters" method="get" id="filters">
+  <input type="search" name="q" value="{{ q }}" placeholder="Іздеу: ақау, шешім...">
+  <select name="category"><option value="">Барлық санат</option>{% for k, v in CATEGORY.items() %}<option value="{{ k }}" {{ 'selected' if category == k }}>{{ v }}</option>{% endfor %}</select>
+  <button class="btn" type="submit">Іздеу</button>
+  <a class="btn btn-ghost" href="{{ url_for('kb') }}">Тазалау</a>
+</form>
+<section class="kb-list">
+  {% for r in rows %}
+  <details class="card kb-item">
+    <summary><span class="kb-title">{{ r.title }}</span><span class="kb-meta">{{ category_tag(r.category) }} {{ priority_badge(r.priority) }} <small class="muted">{{ r.resolved_at|dt }}</small></span></summary>
+    <div class="kb-body">
+      <h3>Мәселе</h3><p class="prewrap">{{ r.description }}</p>
+      <div class="resolution"><h3>Шешім</h3><p class="prewrap">{{ r.resolution }}</p></div>
+      {% if staff %}<a href="{{ url_for('ticket_detail', ticket_id=r.id) }}">Өтінім #{{ r.id }} →</a>{% endif %}
+    </div>
+  </details>
+  {% else %}<div class="card empty">Ештеңе табылмады</div>{% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Статистика{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Орындау уақытын талдау</h1><p class="muted">Өтінімдер статистикасы нақты уақытта</p></div>
+  <button class="btn btn-ghost no-print" onclick="window.print()">🖨 Басып шығару</button>
+</header>
+<section class="stat-grid" id="kpis"></section>
+<section class="grid-2">
+  <div class="card"><h2>Статус бойынша</h2><div class="bars" id="by-status"></div></div>
+  <div class="card"><h2>Басымдылық бойынша</h2><div class="bars" id="by-priority"></div></div>
+  <div class="card"><h2>Санат бойынша</h2><div class="bars" id="by-category"></div></div>
+  <div class="card"><h2>Орташа орындау уақыты (санат)</h2><div class="bars" id="avg-category"></div></div>
+</section>
+<section class="card">
+  <div class="card-head"><h2>Соңғы 14 күн</h2><div class="legend"><span class="dot d-blue"></span>Құрылған <span class="dot d-green"></span>Шешілген</div></div>
+  <div class="columns" id="daily"></div>
+</section>
+<section class="card">
+  <h2>Мамандар бойынша</h2>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Маман</th><th>Тағайындалған</th><th>Шешілген</th><th>Орташа уақыт</th></tr></thead><tbody id="staff"></tbody></table></div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/stats.js') }}"></script>{% endblock %}

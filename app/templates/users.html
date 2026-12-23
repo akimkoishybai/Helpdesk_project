@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Қолданушылар{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>Қолданушылар</h1><p class="muted">Рөлдерді, бұғатты және құпиясөзді басқару</p></div></header>
+<section class="card">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Логин</th><th>Аты-жөні</th><th>Бөлім</th><th>Email</th><th>Тіркелген</th><th>Күйі</th><th>Рөл</th><th>Әрекет</th></tr></thead>
+    <tbody>{% for r in rows %}
+      <tr>
+        <td>{{ r.username }}</td><td>{{ r.full_name }}</td><td>{{ r.department or '—' }}</td>
+        <td class="muted">{{ r.email or '—' }}</td><td class="muted">{{ r.created_at|dt }}</td>
+        <td>{% if r.is_active %}<span class="tag">Белсенді</span>{% else %}<span class="tag">Бұғатталған</span>{% endif %}</td>
+        <td>
+          {% if r.id == user.id %}<span class="tag">{{ ROLE[r.role] }}</span>{% else %}
+          <form method="post" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="user_id" value="{{ r.id }}">
+            <input type="hidden" name="action" value="role">
+            <select name="role">{% for k, v in ROLE.items() %}<option value="{{ k }}" {{ 'selected' if r.role == k }}>{{ v }}</option>{% endfor %}</select>
+            <button class="btn btn-sm" type="submit">Сақтау</button>
+          </form>{% endif %}
+        </td>
+        <td>
+          {% if r.id != user.id %}
+          <form method="post" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="user_id" value="{{ r.id }}">
+            <input type="hidden" name="action" value="{{ 'unblock' if not r.is_active else 'block' }}">
+            <button class="btn btn-sm btn-ghost" type="submit">{{ 'Қайта белсендіру' if not r.is_active else 'Бұғаттау' }}</button>
+          </form>
+          <form method="post" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="user_id" value="{{ r.id }}">
+            <input type="hidden" name="action" value="reset">
+            <button class="btn btn-sm btn-ghost" type="submit" data-confirm="Құпиясөзді қалпына келтіресіз бе?">Құпиясөзді қалпына келтіру</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

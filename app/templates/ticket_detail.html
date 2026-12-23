@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import status_badge, priority_badge, category_tag with context %}
+{% block title %}Өтінім #{{ t.id }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="muted"><a href="{{ url_for('tickets') }}">← Өтінімдер</a> · #{{ t.id }}</p>
+    <h1>{{ t.title }}</h1>
+    <p>{{ status_badge(t.status) }} {{ priority_badge(t.priority) }} {{ category_tag(t.category) }}{% if t.is_overdue %} <span class="badge pr-critical">SLA мерзімі өтті</span>{% endif %}</p>
+{% set order = ['new', 'in_progress', 'resolved', 'closed'] %}
+<ol class="stepper">{% for key in order %}<li class="{{ 'done' if loop.index0 < order.index(t.status) else ('current' if key == t.status else '') }}">{{ STATUS[key] }}</li>{% endfor %}</ol>
+  </div>
+</header>
+<div class="detail-grid">
+  <div class="detail-main">
+    <section class="card">
+      <h2>Сипаттама</h2>
+      <p class="prewrap">{{ t.description }}</p>
+      {% if t.resolution %}<div class="resolution"><h3>Шешім</h3><p class="prewrap">{{ t.resolution }}</p></div>{% endif %}
+      {% if is_owner and t.status == 'resolved' %}
+      <div class="form-actions">
+        <form method="post" action="{{ url_for('ticket_confirm', ticket_id=t.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit">Шешімді растау</button></form>
+        <form method="post" action="{{ url_for('ticket_reopen', ticket_id=t.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-ghost" type="submit" data-confirm="Өтінімді қайта ашасыз ба?">Мәселе шешілмеді</button></form>
+      </div>
+      {% elif is_owner and t.status == 'closed' %}
+      <div class="form-actions"><form method="post" action="{{ url_for('ticket_reopen', ticket_id=t.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-ghost" type="submit" data-confirm="Өтінімді қайта ашасыз ба?">Қайта ашу</button></form></div>
+      {% endif %}
+    </section>
+    <section class="card" id="attachments">
+      <h2>Тіркемелер ({{ attachments|length }}/{{ max_files }})</h2>
+      {% for a in attachments %}
+      <div class="attachment-row">
+        <div class="attach-info">
+          <span class="attach-name">{{ a.original_name }}</span>
+          <span class="muted">{{ a.size|filesize }} · {{ a.full_name }}</span>
+        </div>
+        <div class="attach-actions">
+          {% if a.stored_name.rsplit('.', 1)[-1] in inline_ext %}
+          <a class="btn btn-sm btn-ghost" href="{{ url_for('attachment_download', attachment_id=a.id) }}?inline=1" target="_blank">Қарау</a>
+          {% endif %}
+          <a class="btn btn-sm btn-ghost" href="{{ url_for('attachment_download', attachment_id=a.id) }}" download>Жүктеу</a>
+          {% if staff or a.user_id == user.id %}
+          <form method="post" action="{{ url_for('attachment_delete', attachment_id=a.id) }}" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-danger" type="submit" data-confirm="Файлды өшіресіз бе?">Өшіру</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+      {% if attachments|length < max_files and t.status not in ('closed',) %}
+      <form method="post" action="{{ url_for('attachment_upload', ticket_id=t.id) }}"
+            enctype="multipart/form-data" class="attach-upload">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="file" name="files" multiple accept=".png,.jpg,.jpeg,.gif,.pdf,.txt,.log,.csv,.docx,.xlsx">
+        <button class="btn" type="submit">Файл тіркеу</button>
+        <span class="muted">PNG, JPG, GIF, PDF, TXT, LOG, CSV, DOCX, XLSX · ең көбі 5 МБ</span>
+      </form>
+      {% endif %}
+    </section>
+    <section class="card" id="comments">
+      <h2>Пікірлер ({{ comments|length }})</h2>
+      {% for c in comments %}
+      <article class="comment {{ 'by-staff' if c.role != 'employee' }}">
+        <div class="avatar sm">{{ c.full_name[:1] }}</div>
+        <div><strong>{{ c.full_name }}</strong> <small class="muted">{{ ROLE[c.role] }} · {{ c.created_at|dt }}</small><p class="prewrap">{{ c.body }}</p></div>
+      </article>
+      {% else %}<p class="empty">Пікірлер жоқ</p>{% endfor %}
+      <form method="post" action="{{ url_for('ticket_comment', ticket_id=t.id) }}" class="form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <textarea name="body" rows="3" maxlength="2000" placeholder="Пікір жазу..." required></textarea>
+        <div class="form-actions"><button class="btn" type="submit">Жіберу</button></div>
+      </form>
+    </section>
+  </div>
+  <aside class="detail-side">
+    <section class="card">
+      <h2>Мәліметтер</h2>
+      <dl class="meta">
+        <dt>Автор</dt><dd>{{ t.author }}{% if t.author_dept %} <small class="muted">· {{ t.author_dept }}</small>{% endif %}</dd>
+        <dt>Орындаушы</dt><dd>{{ t.assignee or '—' }}</dd>
+        <dt>Орналасқан жері</dt><dd>{{ t.location or '—' }}</dd>
+        <dt>Құрылды</dt><dd>{{ t.created_at|dt }}</dd>
+        <dt>SLA мерзімі</dt><dd class="{{ 'overdue' if t.is_overdue }}">{{ t.due_at|dt }}</dd>
+        <dt>Шешілді</dt><dd>{{ t.resolved_at|dt }}</dd>
+        <dt>Орындау уақыты</dt><dd>{{ spent|hours }}</dd>
+      </dl>
+    </section>
+    {% if staff %}
+    {% if t.status == 'new' and not t.assigned_to %}
+    <section class="card">
+      <h2>Басқару</h2>
+      <p class="muted">Бұл өтінім әлі тағайындалмаған.</p>
+      <form method="post" action="{{ url_for('ticket_assign', ticket_id=t.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-block" type="submit">Өзіме алу</button>
+      </form>
+    </section>
+    {% elif user.role == 'admin' or t.assigned_to == user.id %}
+    <section class="card">
+      <h2>Басқару</h2>
+      <form method="post" action="{{ url_for('ticket_update', ticket_id=t.id) }}" class="form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Статус<select name="status">{% for k, v in STATUS.items() %}<option value="{{ k }}" {{ 'selected' if t.status == k }}>{{ v }}</option>{% endfor %}</select></label>
+        <label>Басымдылық<select name="priority">{% for k, v in PRIORITY.items() %}<option value="{{ k }}" {{ 'selected' if t.priority == k }}>{{ v }}</option>{% endfor %}</select></label>
+        {% if user.role == 'admin' %}
+        <label>Орындаушы<select name="assigned_to"><option value="">— тағайындалмаған —</option>{% for s in staff_users %}<option value="{{ s.id }}" {{ 'selected' if t.assigned_to == s.id }}>{{ s.full_name }}</option>{% endfor %}</select></label>
+        {% else %}
+        <input type="hidden" name="assigned_to" value="{{ t.assigned_to or '' }}">
+        {% endif %}
+        <label>Шешім сипаттамасы<textarea name="resolution" rows="4" maxlength="4000" placeholder="Шешілді статусы үшін міндетті">{{ t.resolution }}</textarea></label>
+        <button class="btn btn-block" type="submit">Сақтау</button>
+      </form>
+    </section>
+    {% else %}
+    <section class="card">
+      <h2>Басқару</h2>
+      <p class="muted">Бұл өтінімді басқару оны алған маманның міндеті.</p>
+    </section>
+    {% endif %}
+    {% endif %}
+    <section class="card">
+      <h2>Тарих</h2>
+      <ul class="timeline">{% for e in events %}<li><span>{{ e.message }}</span><small class="muted">{{ e.created_at|dt }}</small></li>{% endfor %}</ul>
+    </section>
+  </aside>
+</div>
+{% endblock %}

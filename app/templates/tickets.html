@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import ticket_table with context %}
+{% block title %}Өтінімдер{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>{{ 'Барлық өтінімдер' if staff else 'Менің өтінімдерім' }}</h1><p class="muted">Табылды: {{ rows|length }}</p></div>
+  <a class="btn" href="{{ url_for('ticket_new') }}">+ Жаңа өтінім</a>
+</header>
+<form class="card filters" method="get" id="filters">
+  <input type="search" name="q" value="{{ f.q }}" placeholder="Іздеу: тақырып немесе сипаттама">
+  <select name="status"><option value="">Барлық статус</option>{% for k, v in STATUS.items() %}<option value="{{ k }}" {{ 'selected' if f.status == k }}>{{ v }}</option>{% endfor %}</select>
+  <select name="priority"><option value="">Барлық басымдылық</option>{% for k, v in PRIORITY.items() %}<option value="{{ k }}" {{ 'selected' if f.priority == k }}>{{ v }}</option>{% endfor %}</select>
+  <select name="category"><option value="">Барлық санат</option>{% for k, v in CATEGORY.items() %}<option value="{{ k }}" {{ 'selected' if f.category == k }}>{{ v }}</option>{% endfor %}</select>
+  {% if staff %}
+  <select name="scope">
+    <option value="">Барлығы</option>
+    <option value="mine" {{ 'selected' if f.scope == 'mine' }}>Маған тағайындалған</option>
+    <option value="unassigned" {{ 'selected' if f.scope == 'unassigned' }}>Тағайындалмаған</option>
+    <option value="overdue" {{ 'selected' if f.scope == 'overdue' }}>Мерзімі өткен</option>
+  </select>
+  {% endif %}
+  <button class="btn" type="submit">Сүзу</button>
+  <a class="btn btn-ghost" href="{{ url_for('tickets') }}">Тазалау</a>
+  {% if staff %}
+  <a class="btn btn-ghost" href="{{ url_for('tickets_export') }}?{{ request.query_string.decode() }}">⬇ CSV</a>
+  {% endif %}
+</form>
+<section class="card">{{ ticket_table(rows, staff) }}</section>
+{% if prev_url or next_url %}
+<nav class="pager">
+  {% if prev_url %}<a class="btn btn-ghost" href="{{ prev_url }}">← Алдыңғы</a>{% endif %}
+  {% if next_url %}<a class="btn btn-ghost" href="{{ next_url }}">Келесі →</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

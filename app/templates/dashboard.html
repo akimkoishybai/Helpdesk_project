@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import ticket_table with context %}
+{% block title %}{{ tr('nav.home') }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>{{ tr('dash.hello', name=user.full_name.split(' ')[0]) }}</h1><p class="muted">{{ 'Қолдау қызметінің жалпы жағдайы' if staff else 'Сіздің өтінімдеріңіздің жағдайы' }}</p></div>
+  <a class="btn" href="{{ url_for('ticket_new') }}">+ {{ tr('nav.new') }}</a>
+</header>
+<section class="stat-grid">
+  <a class="stat s-blue" href="{{ url_for('tickets') }}"><span>{{ tr('dash.total') }}</span><strong>{{ counts.total }}</strong></a>
+  <a class="stat s-cyan" href="{{ url_for('tickets', status='new') }}"><span>{{ tr('dash.new') }}</span><strong>{{ counts.new }}</strong></a>
+  <a class="stat s-amber" href="{{ url_for('tickets', status='in_progress') }}"><span>{{ tr('dash.in_progress') }}</span><strong>{{ counts.in_progress }}</strong></a>
+  <a class="stat s-green" href="{{ url_for('tickets', status='resolved') }}"><span>{{ tr('dash.resolved') }}</span><strong>{{ counts.resolved }}</strong></a>
+  <a class="stat s-red" href="{{ url_for('tickets', scope='overdue') }}"><span>{{ tr('dash.overdue') }}</span><strong>{{ counts.overdue }}</strong></a>
+  {% if staff %}<a class="stat s-violet" href="{{ url_for('tickets', scope='mine') }}"><span>{{ tr('dash.mine') }}</span><strong>{{ mine }}</strong></a>{% endif %}
+</section>
+<section class="dash-charts">
+  <div class="card chart-card">
+    <div class="card-head"><h2>{{ tr('dash.last14') }}</h2></div>
+    <div class="col-chart" role="img" aria-label="{{ tr('dash.last14') }}">
+      {% for d in series %}
+      <div class="col" title="{{ d.label }}: {{ d.n }}">
+        <span class="col-val">{{ d.n if d.n else '' }}</span>
+        <span class="col-bar" style="height: {{ d.pct }}%"></span>
+        <span class="col-label">{{ d.label if loop.index0 % 2 == 0 else '' }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="card chart-card">
+    <div class="card-head"><h2>{{ tr('dash.by_status') }}</h2></div>
+    <div class="hbars">
+      {% for b in status_bars %}
+      <a class="hbar" href="{{ url_for('tickets', status=b.key) }}">
+        <span class="hbar-label">{{ b.label }}</span>
+        <span class="hbar-track"><span class="hbar-fill hf-{{ b.key }}" style="width: {{ b.pct }}%"></span></span>
+        <strong class="hbar-n">{{ b.n }}</strong>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+<section class="card">
+  <div class="card-head"><h2>{{ tr('dash.recent') }}</h2><a href="{{ url_for('tickets') }}">{{ tr('dash.all_link') }} →</a></div>
+  {{ ticket_table(recent, staff) }}
+</section>
+{% if staff and worker %}
+<section class="card worker-card">
+  <div class="card-head"><h2>Фондық қызмет (worker)</h2></div>
+  <div class="worker-grid">
+    <div><span class="muted">Соңғы іске қосылу</span><strong>{{ worker.last_run|dt }}</strong></div>
+    <div><span class="muted">Циклдер саны</span><strong>{{ worker.cycles }}</strong></div>
+    <div><span class="muted">SLA бұзылды деп белгіленді</span><strong>{{ worker.overdue_marked }}</strong></div>
+    <div><span class="muted">Автоматты жабылды</span><strong>{{ worker.auto_closed }}</strong></div>
+    <div><span class="muted">Хаттар жіберілді</span><strong>{{ worker.mail_sent }}</strong></div>
+    <div><span class="muted">Хаттар кезекте</span>
+      <strong class="{{ 'text-amber' if pending_mail > 0 else '' }}">{{ pending_mail }}</strong>
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
